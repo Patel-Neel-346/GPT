@@ -8,7 +8,7 @@ Each model lives in its own self-contained folder with its own virtual environme
 
 | Project | Folder | Status | Description |
 | --- | --- | --- | --- |
-| **GPT-20M** | [`GPT-20M/`](GPT-20M/) | In progress (Milestone 0 complete) | ~20M parameter GPT-style decoder-only Transformer built from scratch using Python, PyTorch, and `tiktoken`. |
+| **GPT-20M** | [`GPT-20M/`](GPT-20M/) | In progress (Milestones 0–4 complete) | ~20M parameter GPT-style decoder-only Transformer built from scratch using Python, PyTorch, and `tiktoken`. |
 | **GPT-124M** | `GPT-124M/` | Planned | Separate ~124M parameter project to be started independently after GPT-20M is complete. |
 
 ---
@@ -77,16 +77,18 @@ pip install -e ".[dev]"
 
 ### 5. What this project currently has
 
-**`GPT-20M/`** (Milestone 0 complete):
+**`GPT-20M/`** (Milestones 0–4 complete):
 
-- **Package:** `src/gpt20m/__init__.py` (exposes `__version__ = "0.1.0"`).
+- **Package:** `src/gpt20m/`:
+  - `tokenizer/` — `GPT2Tokenizer` wrapping `tiktoken`'s GPT-2 BPE encoding (`vocab_size = 50,257`, `<|endoftext|>` special token handling).
+  - `data/` — `GPTDataset` sliding-window input-target pairs and `create_dataloader`.
+  - `embeddings/` — `TokenEmbedding`, `PositionalEmbedding`, and `GPTInputEmbedding` using PyTorch `nn.Embedding`.
 - **Config & metadata:** `pyproject.toml`, `requirements.txt`, `.gitignore`.
-- **Tests:** `tests/unit/test_package.py` (smoke tests for package import and version export), plus `tests/integration/` and `tests/fixtures/` ready for upcoming milestones.
-- **Documentation:** `README.md`, `data/README.md`, and `docs/environment.md` (recorded hardware and software environment).
-- **Placeholder directories (no code yet):** `configs/`, `data/raw/`, `data/processed/`, `checkpoints/`, `logs/`, `scripts/`.
-- **Planned stack:** Python 3.12, PyTorch, `tiktoken` (GPT-2 encoding, 50,257 vocab), Hugging Face `datasets`, `pytest`, and `ruff`.
+- **Tests:** 25 passing tests across `tests/unit/` (`test_package.py`, `test_tokenizer.py`, `test_dataset.py`, `test_embeddings.py`) and `tests/integration/` (`test_phase2_pipeline.py`).
+- **Documentation:** `README.md`, `data/README.md`, and `docs/environment.md`.
+- **Installed stack:** Python 3.12, PyTorch `2.6.0+cu124` (CUDA enabled), `tiktoken 0.14.0`, `datasets 5.2.0`, `pytest 9.2.0`, `ruff 0.17.8`.
 
-*(Model architecture, tokenizer, dataset pipeline, training loop, and text generation are not implemented yet — they will be added one milestone at a time.)*
+*(Attention, Transformer blocks, GPT-20M architecture sizing, training loop, and text generation are upcoming milestones.)*
 
 **`GPT-124M/`** (Planned):
 

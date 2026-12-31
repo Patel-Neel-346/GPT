@@ -92,10 +92,10 @@ ruff format --check src tests
 | Milestone | Component | Status |
 | --- | --- | --- |
 | 0 | Project initialization | Complete |
-| 1 | Tokenizer (`tiktoken` GPT-2, vocab 50,257) | Pending |
-| 2 | Dataset pipeline | Pending |
-| 3 | Token embeddings | Pending |
-| 4 | Positional embeddings | Pending |
+| 1 | Tokenizer (`tiktoken` GPT-2, vocab 50,257) | Complete |
+| 2 | Dataset pipeline | Complete |
+| 3 | Token embeddings | Complete |
+| 4 | Positional embeddings | Complete |
 | 5 | Attention | Pending |
 | 6 | Causal attention | Pending |
 | 7 | Multi-head attention | Pending |
