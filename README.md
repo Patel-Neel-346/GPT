@@ -75,26 +75,59 @@ pip install -e ".[dev]"
 
 > **Note:** For GPU/CUDA support with PyTorch, install the matching PyTorch build from [pytorch.org/get-started/locally](https://pytorch.org/get-started/locally/). Code in these projects is written to detect available hardware (`cuda`, `mps`, or `cpu`) dynamically and must not assume CUDA is present.
 
-### 5. Run tests and quality checks
+### 5. What this project currently has
+
+**`GPT-20M/`** (Milestone 0 complete):
+
+- **Package:** `src/gpt20m/__init__.py` (exposes `__version__ = "0.1.0"`).
+- **Config & metadata:** `pyproject.toml`, `requirements.txt`, `.gitignore`.
+- **Tests:** `tests/unit/test_package.py` (smoke tests for package import and version export), plus `tests/integration/` and `tests/fixtures/` ready for upcoming milestones.
+- **Documentation:** `README.md`, `data/README.md`, and `docs/environment.md` (recorded hardware and software environment).
+- **Placeholder directories (no code yet):** `configs/`, `data/raw/`, `data/processed/`, `checkpoints/`, `logs/`, `scripts/`.
+- **Planned stack:** Python 3.12, PyTorch, `tiktoken` (GPT-2 encoding, 50,257 vocab), Hugging Face `datasets`, `pytest`, and `ruff`.
+
+*(Model architecture, tokenizer, dataset pipeline, training loop, and text generation are not implemented yet — they will be added one milestone at a time.)*
+
+**`GPT-124M/`** (Planned):
+
+- Not started yet. Will be created as an independent project folder after `GPT-20M` is complete.
+
+### 6. How to run the project
+
+Right now, `GPT-20M` is at Milestone 0, so there is no training or text-generation script to run yet. You can verify the package installation and import from inside `GPT-20M/`:
+
+```powershell
+python -c "import gpt20m; print(gpt20m.__version__)"
+```
+
+Expected output:
+
+```text
+0.1.0
+```
+
+As milestones are completed (tokenizer, dataset pipeline, pretraining, text generation, evaluation), their exact run commands will be documented here and in [GPT-20M/README.md](GPT-20M/README.md).
+
+### 7. How to test and check code quality
 
 Inside the project folder (e.g., `GPT-20M/`):
 
 ```powershell
-# All tests
-pytest
+# All tests (currently 2 smoke tests)
+pytest -v
 
 # Unit tests only
-pytest -m unit
+pytest -m unit -v
 
 # Integration tests only
-pytest -m integration
+pytest -m integration -v
 
 # Linting and formatting checks
 ruff check src tests
 ruff format --check src tests
 ```
 
-### 6. Follow the project's own README and docs
+### 8. Follow the project's own README and docs
 
 - For **GPT-20M**, see [GPT-20M/README.md](GPT-20M/README.md) and [GPT-20M/docs/environment.md](GPT-20M/docs/environment.md).
 
