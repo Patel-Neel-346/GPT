@@ -15,7 +15,7 @@ This document summarizes the exact state of **GPT-20M** as of `2027-01-01` so de
 
 ---
 
-## 2. What Has Been Completed (Milestones 0–4)
+## 2. What Has Been Completed (Milestones 0–5)
 
 | Milestone | Component | Status | Key Files |
 | --- | --- | --- | --- |
@@ -24,6 +24,7 @@ This document summarizes the exact state of **GPT-20M** as of `2027-01-01` so de
 | 2 | Sliding-window dataset & DataLoader | Complete | `src/gpt20m/data/dataset.py`, `tests/unit/test_dataset.py` |
 | 3 | Token embeddings (`nn.Embedding`) | Complete | `src/gpt20m/embeddings/embeddings.py`, `tests/unit/test_embeddings.py` |
 | 4 | Learned absolute positional embeddings + combined input layer | Complete | `src/gpt20m/embeddings/embeddings.py`, `tests/unit/test_embeddings.py`, `tests/integration/test_phase2_pipeline.py` |
+| 5 | Basic self-attention (single head, no mask) | Complete | `src/gpt20m/attention/self_attention.py`, `tests/unit/test_self_attention.py` |
 
 ### Implemented Public APIs
 
@@ -46,9 +47,13 @@ This document summarizes the exact state of **GPT-20M** as of `2027-01-01` so de
    - `PositionalEmbedding(context_length, embedding_dim)` — learned absolute positions via `nn.Embedding`; returns `(seq_length, embedding_dim)`.
    - `GPTInputEmbedding(vocab_size, context_length, embedding_dim, *, dropout=0.0)` — returns `dropout(token_emb + pos_emb)`. Uses randomly initialized trainable weights (no pretrained embedding model).
 
+5. **`gpt20m.attention`** (`src/gpt20m/attention/self_attention.py`)
+   - `SelfAttention(embedding_dim, attention_dim)`: Q, K, V projections without bias; `(B, T, embedding_dim) -> (B, T, attention_dim)`.
+   - `attention_weights(x)` returns `(B, T, T)`.
+
 ### Current Verification Status
 
-- **Tests:** `55 passed, 0 failed` (`pytest`) — unit tests for package, tokenizer, dataset, embeddings + 1 end-to-end Phase 2 integration test (`text -> tokens -> DataLoader batch -> GPTInputEmbedding -> backward()`).
+- **Tests:** `82 passed, 0 failed` (`pytest`) — unit tests for package, validation, tokenizer, dataset, embeddings and self-attention, plus integration tests running from text through to self-attention.
 - **Lint, format, types:** `ruff check`, `ruff format --check` and `mypy` (strict) are clean.
 - **Datasets downloaded:** **None.** Zero `load_dataset(...)` calls exist in the codebase. Only small synthetic text samples are used in tests.
 
@@ -102,8 +107,7 @@ See `git log --oneline`.
 
 | Milestone | Component | Notes / Verification |
 | --- | --- | --- |
-| **5 (Next)** | Self-attention | Scaled dot-product attention with mathematical & numerical tests |
-| 6 | Causal attention | Future-token causal masking tests (verify no leakage from future positions) |
+| **6 (Next)** | Causal attention | Future-token causal masking tests (verify no leakage from future positions) |
 | 7 | Multi-head attention | Head splitting/merging, projection dimensions, output shapes, gradients |
 | 8 | Transformer block | LayerNorm/RMSNorm, MLP/FFN, residual connections, dropout, integration tests |
 | 9 | GPT-20M architecture | **Calculate exact parameter count first** before locking in `d_model`, `n_layers`, `n_heads`, `context_length`, `ffn_dim`, bias, and weight tying (~20M trainable params with `vocab_size=50,257`) |
@@ -130,4 +134,4 @@ See `git log --oneline`.
 
 ## 8. Suggested Prompt to Give the Next AI
 
-> Read `GPT-20M/HANDOFF.md` and `GPT-20M/README.md`. Verify the current tests and `ruff` checks pass. Then implement **Milestone 5 (Self-Attention)** following all engineering rules, with clear docstrings/comments, unit tests covering math/shapes/edge cases/gradients, and a focused conventional Git commit. Do not modify or finalize the full GPT-20M architecture dimensions yet.
+> Read `GPT-20M/HANDOFF.md` and `GPT-20M/README.md`. Verify the current tests and `ruff` checks pass. Then implement **Milestone 6 (Causal Attention)** following all engineering rules, with clear docstrings/comments, unit tests covering math/shapes/edge cases/gradients, and a focused conventional Git commit. Do not modify or finalize the full GPT-20M architecture dimensions yet.

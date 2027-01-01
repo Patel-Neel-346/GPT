@@ -14,7 +14,7 @@ generate text it predicts a token, appends it, and repeats.
 ## The pipeline, step by step
 
 ```text
-text -> token IDs -> windows -> batch -> token vectors + position vectors -> [attention: not built yet]
+text -> token IDs -> windows -> batch -> token vectors + position vectors -> self-attention -> [not built yet]
 ```
 
 The numbers below are real output for one sentence. To keep the tables small,
@@ -123,9 +123,53 @@ some values during training; it is 0 by default.
 
 Both tables start random. They learn nothing until the training loop exists.
 
+### Step 8. Self-attention: let tokens share information
+
+Code: `SelfAttention` in
+[`attention/self_attention.py`](../src/gpt20m/attention/self_attention.py)
+
+So far each token is on its own: " sat" does not know that " cat" came before
+it. Self-attention gives every token a new vector mixed from all the tokens.
+
+Each token vector `x` is multiplied by three learned matrices:
+
+| Vector | Formula | Meaning |
+| --- | --- | --- |
+| Query | `Q = x W_q` | What am I looking for? |
+| Key | `K = x W_k` | What do I offer? |
+| Value | `V = x W_v` | What do I pass on? |
+
+```text
+scores  = Q @ K^T                              every token against every token
+weights = softmax(scores / sqrt(key_dim))      each row adds up to 1
+output  = weights @ V                          weighted mix of the values
+```
+
+Dividing by `sqrt(key_dim)` stops large scores from pushing softmax to give
+everything to one token.
+
+```text
+x          (batch, tokens, embedding_dim)
+Q, K, V    (batch, tokens, attention_dim)
+weights    (batch, tokens, tokens)
+output     (batch, tokens, attention_dim)
+```
+
+A small example with `Q = K = V = x`, for three tokens `[1,0]`, `[0,1]`, `[1,1]`:
+
+```text
+weights                  output
+[0.40, 0.20, 0.40]       [0.80, 0.60]
+[0.20, 0.40, 0.40]       [0.60, 0.80]
+[0.25, 0.25, 0.50]       [0.75, 0.75]
+```
+
+**There is no causal mask yet, on purpose.** Every token can see the tokens
+after it. A model that predicts the next token must not, so this layer is not
+ready for training. Dropout and multiple heads also come later.
+
 ## What comes next
 
-**Self-attention** lets each token gather information from other tokens.
 **Causal** attention limits that to earlier tokens, so the model cannot peek at
 the answer it is meant to predict. The full list is in the
 [roadmap](../README.md#roadmap).

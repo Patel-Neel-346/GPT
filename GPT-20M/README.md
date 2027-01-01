@@ -6,7 +6,8 @@ Raschka's *Build a Large Language Model (From Scratch)*.
 
 A separate GPT-124M project is planned. Keep the two independent.
 
-**Current state:** tokenizer, dataset and embeddings are done. Attention is next.
+**Current state:** tokenizer, dataset, embeddings and basic self-attention are done. Causal
+attention is next.
 The model cannot be trained or generate text yet.
 
 ## Commands
@@ -41,7 +42,7 @@ What happens to a sentence today:
 | 4 | Stack into a batch | shape `(batch, tokens)` | `data/` |
 | 5 | Look up a vector for each token | `(batch, tokens, dim)` | `embeddings/` |
 | 6 | Add a vector for each position | same shape | `embeddings/` |
-| 7 | Attention | not built yet | |
+| 7 | Self-attention (no causal mask yet) | `(batch, tokens, attention_dim)` | `attention/` |
 
 [The full walkthrough](docs/how-it-works.md) follows real numbers through every
 step.
@@ -53,6 +54,7 @@ src/gpt20m/
 ├── tokenizer/      text <-> token IDs
 ├── data/           (inputs, targets) batches
 ├── embeddings/     token + position vectors
+├── attention/      tokens gather information from each other
 └── validation.py   shared argument checks
 tests/unit/         one file per module
 tests/integration/  modules working together
@@ -77,8 +79,8 @@ data/ checkpoints/ logs/ configs/   for later milestones (contents not in Git)
 | 2 | Dataset pipeline | Done |
 | 3 | Token embeddings | Done |
 | 4 | Positional embeddings | Done |
-| 5 | Self-attention | Next |
-| 6 | Causal attention | |
+| 5 | Self-attention | Done |
+| 6 | Causal attention | Next |
 | 7 | Multi-head attention | |
 | 8 | Transformer block (with feed-forward network) | |
 | 9 | Full model and parameter count | |
