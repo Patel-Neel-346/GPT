@@ -6,6 +6,8 @@ This explains what has been built so far and why. To see it run:
 python3 run.py demo
 ```
 
+For what each part is for, see the [detailed overview](overview.md).
+
 ## The goal
 
 A language model does one thing: given some tokens, predict the next one. To
@@ -121,7 +123,7 @@ The result has shape `(2, 4, 4)` = (batch, tokens, numbers per token). This is
 what the attention layer will receive. Dropout, if set above 0, randomly zeroes
 some values during training; it is 0 by default.
 
-Both tables start random. They learn nothing until the training loop exists.
+Both tables start random. Training (step 12) is what gives them meaning.
 
 ### Step 8. Self-attention: let tokens share information
 
@@ -164,9 +166,7 @@ weights                  output
 [0.25, 0.25, 0.50]       [0.75, 0.75]
 ```
 
-**There is no causal mask yet, on purpose.** Every token can see the tokens
-after it. A model that predicts the next token must not, so this layer is not
-ready for training. Dropout and multiple heads also come later.
+This basic version lets a token see later ones. Step 9 fixes that.
 
 ### Step 9. Causal mask: no looking ahead
 

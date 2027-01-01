@@ -44,3 +44,14 @@ Recorded on `2027-01-01`. The sections above describe the original laptop.
 
 Use this machine for writing and testing code. Do real training on a GPU.
 The laptop had PyTorch 2.6.0, so run the tests again after switching machines.
+
+---
+
+# Google Colab
+
+For training only. Not used yet, so no versions are recorded.
+
+- Choose the **T4 GPU** runtime. It trains in `float16`.
+- Colab deletes its disk after a session. The notebook keeps data and checkpoints
+  on Google Drive.
+- Free sessions can end without warning; run the notebook again to resume.

@@ -83,8 +83,9 @@ data/ checkpoints/ logs/   local only (contents not in Git)
 
 ## Documentation
 
+- [Detailed overview](docs/overview.md): every part, what and why (start here)
 - [Specification](docs/specification.md): model and training settings
-- [How it works](docs/how-it-works.md): the full walkthrough
+- [How it works](docs/how-it-works.md): walkthrough with real numbers
 - [Environment](docs/environment.md): the machines used
 - [Handoff](HANDOFF.md): where to pick up
 

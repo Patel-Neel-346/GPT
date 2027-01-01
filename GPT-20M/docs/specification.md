@@ -68,6 +68,15 @@
 
 Steps 5 and 6 are for learning. The model itself uses step 7.
 
+## Generation defaults (`scripts/generate.py`)
+
+| Setting | Value |
+| --- | --- |
+| New tokens | 100 |
+| Temperature | 0.8 |
+| Top-k | 50 |
+| Top-p | Off |
+
 ## Software
 
 Python 3.11 or newer, PyTorch, NumPy, `tiktoken`, Hugging Face `datasets`.

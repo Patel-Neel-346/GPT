@@ -71,9 +71,14 @@ Greedy, temperature, top-k, top-p, end-of-text, length limit, command line.
 | --- | --- |
 | 9.1 Config files, 9.2 Seeds, 9.8 Commands, 9.10 End-to-end tests | Done |
 | 9.4 Memory: shared weights, accumulation | Done |
-| 9.5 Mixed precision | Written, not run (no GPU) |
+| 9.5 Mixed precision (bfloat16 or float16) | Written, not run (no GPU) |
 | 9.3 Profiling, 9.6 Faster inference, 9.7 Packaging, 9.11 Release | Not done |
 | 9.9 Documentation | Done for what exists |
+
+## Phase 10: Instruction fine-tuning. Not done
+
+Needed before the model can follow a question-and-answer format: a dataset of
+examples, a fine-tuning script and its own checks. Start after Phase 8.
 
 ## Limitations
 
