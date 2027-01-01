@@ -67,7 +67,6 @@ data/ checkpoints/ logs/ configs/   for later milestones (contents not in Git)
 - [How it works](docs/how-it-works.md): the full walkthrough
 - [Environment](docs/environment.md): the machines used
 - [Handoff](HANDOFF.md): where to pick up
-- [CLAUDE.md](CLAUDE.md): rules for working on the code
 
 ## Roadmap
 

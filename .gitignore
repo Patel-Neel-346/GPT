@@ -1,0 +1,4 @@
+# Claude Code files stay on each machine and are not shared.
+.claude/
+CLAUDE.md
+CLAUDE.local.md
