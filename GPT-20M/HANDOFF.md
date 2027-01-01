@@ -1,6 +1,6 @@
 # GPT-20M Handoff Guide
 
-This document summarizes the exact state of **GPT-20M** as of `2026-12-31` so development can continue seamlessly on another PC or with another AI assistant.
+This document summarizes the exact state of **GPT-20M** as of `2027-01-01` so development can continue seamlessly on another PC or with another AI assistant.
 
 ---
 
@@ -35,8 +35,10 @@ This document summarizes the exact state of **GPT-20M** as of `2026-12-31` so de
      - Properties: `encoding_name`, `vocab_size`, `eot_token_id` (`50256`)
      - `encode(text, *, allow_special=False) -> list[int]`
      - `decode(token_ids) -> str`
-     - `encode_documents(documents, *, add_eot=True, allow_special=False) -> list[int]`
+     - `encode_documents(documents, *, add_eot=True, allow_special=False) -> list[int]` (raises `TypeError` for a single string)
 3. **`gpt20m.data`** (`src/gpt20m/data/dataset.py`)
+   - `token_ids` may be a list, NumPy array (including memory-mapped) or tensor.
+   - `create_dataloader` raises `ValueError` if the settings give no batches.
    - `GPTDataset(token_ids, context_length, stride=None)` — returns `(input_ids, target_ids)` with `dtype=torch.long`, `target_ids` shifted right by 1.
    - `create_dataloader(token_ids, *, context_length, stride=None, batch_size=4, shuffle=True, drop_last=True, num_workers=0)`
 4. **`gpt20m.embeddings`** (`src/gpt20m/embeddings/embeddings.py`)
@@ -46,13 +48,15 @@ This document summarizes the exact state of **GPT-20M** as of `2026-12-31` so de
 
 ### Current Verification Status
 
-- **Tests:** `25 passed, 0 failed` (`pytest`) — unit tests for package, tokenizer, dataset, embeddings + 1 end-to-end Phase 2 integration test (`text -> tokens -> DataLoader batch -> GPTInputEmbedding -> backward()`).
-- **Lint & Format:** `ruff check src tests` clean; `ruff format --check src tests` clean.
+- **Tests:** `55 passed, 0 failed` (`pytest`) — unit tests for package, tokenizer, dataset, embeddings + 1 end-to-end Phase 2 integration test (`text -> tokens -> DataLoader batch -> GPTInputEmbedding -> backward()`).
+- **Lint, format, types:** `ruff check`, `ruff format --check` and `mypy` (strict) are clean.
 - **Datasets downloaded:** **None.** Zero `load_dataset(...)` calls exist in the codebase. Only small synthetic text samples are used in tests.
 
 ---
 
 ## 3. Environment Notes (Original PC)
+
+The office PC (Linux, no GPU) is recorded in [docs/environment.md](docs/environment.md).
 
 - **Python:** `3.12.10`
 - **Core packages installed in `.venv`:**
@@ -88,20 +92,9 @@ ruff format --check src tests
 
 ---
 
-## 5. Git History So Far (on `main`)
+## 5. Git History
 
-```text
-ed09876 docs: update READMEs and environment snapshot for Phase 2
-1393ab9 test: add Phase 2 end-to-end pipeline integration test
-0f2a8d7 feat: add token and positional embedding modules
-39ffca2 feat: implement sliding-window dataset pipeline
-11086d7 feat: add GPT-2 tokenizer integration
-8085f2d docs: add what each project has, run steps, and test guide
-cc3af55 docs: add root README with step-by-step monorepo guide
-f6122bb chore: initialize GPT-20M project structure
-```
-
-*(Plus the commit that adds this `HANDOFF.md` file.)*
+See `git log --oneline`.
 
 ---
 

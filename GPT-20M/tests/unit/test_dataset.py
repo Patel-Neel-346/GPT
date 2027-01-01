@@ -1,5 +1,8 @@
 """Unit tests for the sliding-window GPTDataset and DataLoader helper."""
 
+from pathlib import Path
+
+import numpy as np
 import pytest
 import torch
 
@@ -91,3 +94,58 @@ def test_create_dataloader_invalid_args() -> None:
 
     with pytest.raises(ValueError, match="num_workers"):
         create_dataloader(list(range(10)), context_length=4, num_workers=-1)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "tokens",
+    [np.arange(10, dtype=np.uint16), torch.arange(10), tuple(range(10))],
+    ids=["numpy", "tensor", "tuple"],
+)
+def test_dataset_accepts_integer_containers(tokens: object) -> None:
+    ds = GPTDataset(tokens, context_length=4)  # type: ignore[arg-type]
+
+    inputs, targets = ds[1]
+
+    assert inputs.dtype == torch.long
+    assert torch.equal(inputs, torch.tensor([4, 5, 6, 7]))
+    assert torch.equal(targets, torch.tensor([5, 6, 7, 8]))
+
+
+@pytest.mark.unit
+def test_dataset_reads_memory_mapped_file(tmp_path: Path) -> None:
+    path = tmp_path / "tokens.bin"
+    np.arange(10, dtype=np.uint16).tofile(path)
+
+    ds = GPTDataset(np.memmap(path, dtype=np.uint16, mode="r"), context_length=4)
+
+    assert torch.equal(ds[0][0], torch.tensor([0, 1, 2, 3]))
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("tokens", "error"),
+    [
+        (np.array([1.0, 2.0, 3.0]), TypeError),
+        (torch.zeros(2, 5, dtype=torch.long), ValueError),
+    ],
+    ids=["float", "two-dimensional"],
+)
+def test_dataset_rejects_bad_arrays(tokens: object, error: type[Exception]) -> None:
+    with pytest.raises(error, match="token_ids"):
+        GPTDataset(tokens, context_length=2)  # type: ignore[arg-type]
+
+
+@pytest.mark.unit
+def test_changing_a_sample_does_not_change_the_dataset() -> None:
+    ds = GPTDataset(torch.arange(10), context_length=4)
+
+    ds[0][0][0] = 99
+
+    assert ds[0][0][0].item() == 0
+
+
+@pytest.mark.unit
+def test_create_dataloader_rejects_zero_batches() -> None:
+    with pytest.raises(ValueError, match="no batches"):
+        create_dataloader(list(range(10)), context_length=4, batch_size=4)

@@ -1,78 +1,106 @@
-"""Sliding-window dataset for causal next-token prediction."""
+"""Training samples for next-token prediction.
+
+A language model learns to guess the next token. Each sample is therefore two
+windows over the same token stream, the second shifted one step to the right::
+
+    tokens  : 10 11 12 13 14
+    inputs  : 10 11 12 13
+    targets :    11 12 13 14
+
+So after seeing ``10`` the model should predict ``11``, after ``10 11`` it should
+predict ``12``, and so on.
+"""
 
 from collections.abc import Sequence
 
+import numpy as np
 import torch
 from torch.utils.data import DataLoader, Dataset
 
+from gpt20m.validation import require_positive_int
+
+# Anything that holds a flat run of token IDs.
+TokenIds = Sequence[int] | np.ndarray | torch.Tensor
+
+
+def _as_token_array(token_ids: TokenIds) -> np.ndarray:
+    """Return ``token_ids`` as a one-dimensional integer NumPy array.
+
+    Arrays (including memory-mapped files) are used as they are, without a copy,
+    so a large tokenized dataset can stay on disk.
+    """
+    if isinstance(token_ids, torch.Tensor):
+        token_ids = token_ids.cpu().numpy()
+
+    if isinstance(token_ids, np.ndarray):
+        if not np.issubdtype(token_ids.dtype, np.integer):
+            raise TypeError(f"token_ids must hold integers, got {token_ids.dtype}.")
+        if token_ids.ndim != 1:
+            raise ValueError(f"token_ids must be 1D, got {token_ids.ndim}D.")
+        return token_ids
+
+    # Plain Python sequences can mix types, so every element has to be checked.
+    for index, token in enumerate(token_ids):
+        if isinstance(token, bool) or not isinstance(token, int):
+            raise TypeError(
+                f"token_ids[{index}] must be an int, got {type(token).__name__}."
+            )
+    return np.asarray(token_ids, dtype=np.int64)
+
 
 class GPTDataset(Dataset[tuple[torch.Tensor, torch.Tensor]]):
-    """Creates input-target token pairs using a sliding window.
+    """Sliding-window ``(inputs, targets)`` pairs over one token stream.
 
-    For each window starting at ``start``:
-    - ``input_ids``  = ``token_ids[start : start + context_length]``
-    - ``target_ids`` = ``token_ids[start + 1 : start + context_length + 1]``
+    Only the token stream is stored. Each pair is cut out when it is asked for.
 
-    Every target token is the immediate next token after the corresponding
-    input token.
+    Args:
+        token_ids: Flat list, NumPy array or tensor of token IDs.
+        context_length: Number of tokens in each input window.
+        stride: How far the window moves between samples. Defaults to
+            ``context_length``, which gives windows that do not overlap.
     """
 
     def __init__(
         self,
-        token_ids: Sequence[int],
+        token_ids: TokenIds,
         context_length: int,
         stride: int | None = None,
     ) -> None:
-        if isinstance(context_length, bool) or not isinstance(context_length, int):
-            raise TypeError("context_length must be an int.")
-        if context_length < 1:
-            raise ValueError(f"context_length must be >= 1, got {context_length}.")
+        require_positive_int("context_length", context_length)
+        stride = context_length if stride is None else stride
+        require_positive_int("stride", stride)
 
-        if stride is None:
-            stride = context_length
-        if isinstance(stride, bool) or not isinstance(stride, int):
-            raise TypeError("stride must be an int.")
-        if stride < 1:
-            raise ValueError(f"stride must be >= 1, got {stride}.")
-
-        validated_tokens: list[int] = []
-        for idx, tok in enumerate(token_ids):
-            if isinstance(tok, bool) or not isinstance(tok, int):
-                raise TypeError(
-                    f"token_ids[{idx}] must be an int, got {type(tok).__name__}."
-                )
-            validated_tokens.append(tok)
-
-        if len(validated_tokens) < context_length + 1:
+        tokens = _as_token_array(token_ids)
+        # One extra token is needed to be the target of the last input token.
+        if len(tokens) < context_length + 1:
             raise ValueError(
                 f"Need at least context_length + 1 ({context_length + 1}) tokens, "
-                f"got {len(validated_tokens)}."
+                f"got {len(tokens)}."
             )
 
         self.context_length = context_length
         self.stride = stride
-        self.input_ids: list[torch.Tensor] = []
-        self.target_ids: list[torch.Tensor] = []
-
-        # Stop strictly before len(tokens) - context_length so every window has a
-        # full target_chunk shifted right by 1 token.
-        for start in range(0, len(validated_tokens) - context_length, stride):
-            input_chunk = validated_tokens[start : start + context_length]
-            target_chunk = validated_tokens[start + 1 : start + context_length + 1]
-            self.input_ids.append(torch.tensor(input_chunk, dtype=torch.long))
-            self.target_ids.append(torch.tensor(target_chunk, dtype=torch.long))
+        self._tokens = tokens
+        self._starts = range(0, len(tokens) - context_length, stride)
 
     def __len__(self) -> int:
-        """Return the number of sliding-window samples."""
-        return len(self.input_ids)
+        """Return the number of samples."""
+        return len(self._starts)
 
     def __getitem__(self, index: int) -> tuple[torch.Tensor, torch.Tensor]:
-        """Return ``(input_ids, target_ids)`` for the given sample index."""
-        return self.input_ids[index], self.target_ids[index]
+        """Return ``(inputs, targets)``, each of shape ``(context_length,)``."""
+        start = self._starts[index]
+        # np.array copies, so editing a sample cannot change the stored stream.
+        window = torch.from_numpy(
+            np.array(
+                self._tokens[start : start + self.context_length + 1], dtype=np.int64
+            )
+        )
+        return window[:-1], window[1:]
 
 
 def create_dataloader(
-    token_ids: Sequence[int],
+    token_ids: TokenIds,
     *,
     context_length: int,
     stride: int | None = None,
@@ -81,34 +109,37 @@ def create_dataloader(
     drop_last: bool = True,
     num_workers: int = 0,
 ) -> DataLoader[tuple[torch.Tensor, torch.Tensor]]:
-    """Build a PyTorch ``DataLoader`` over a :class:`GPTDataset`.
+    """Group :class:`GPTDataset` samples into batches.
 
     Args:
-        token_ids: Flat sequence of integer token IDs.
-        context_length: Number of tokens per training sequence.
-        stride: Step size between consecutive windows (defaults to ``context_length``).
-        batch_size: Number of sequences per batch.
-        shuffle: Whether to shuffle samples each epoch.
-        drop_last: Whether to drop the final incomplete batch.
-        num_workers: Number of worker subprocesses for data loading.
+        token_ids: Flat list, NumPy array or tensor of token IDs.
+        context_length: Number of tokens in each input window.
+        stride: Step between windows (defaults to ``context_length``).
+        batch_size: Number of samples per batch.
+        shuffle: Whether to reorder samples each epoch.
+        drop_last: Whether to skip a final batch that is not full.
+        num_workers: Number of background processes that load data.
 
     Returns:
-        Configured ``DataLoader`` yielding ``(input_batch, target_batch)`` tensors.
+        A ``DataLoader`` yielding ``(inputs, targets)``, each of shape
+        ``(batch_size, context_length)``.
+
+    Raises:
+        ValueError: If the settings would produce no batches at all.
     """
-    if isinstance(batch_size, bool) or not isinstance(batch_size, int):
-        raise TypeError("batch_size must be an int.")
-    if batch_size < 1:
-        raise ValueError(f"batch_size must be >= 1, got {batch_size}.")
+    require_positive_int("batch_size", batch_size)
     if isinstance(num_workers, bool) or not isinstance(num_workers, int):
         raise TypeError("num_workers must be an int.")
     if num_workers < 0:
         raise ValueError(f"num_workers must be >= 0, got {num_workers}.")
 
-    dataset = GPTDataset(
-        token_ids=token_ids,
-        context_length=context_length,
-        stride=stride,
-    )
+    dataset = GPTDataset(token_ids, context_length=context_length, stride=stride)
+    if drop_last and len(dataset) < batch_size:
+        raise ValueError(
+            f"These settings give no batches: {len(dataset)} samples is fewer than "
+            f"batch_size={batch_size} and drop_last=True."
+        )
+
     return DataLoader(
         dataset,
         batch_size=batch_size,

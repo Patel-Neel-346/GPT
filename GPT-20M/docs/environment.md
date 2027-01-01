@@ -26,3 +26,21 @@ Recorded during **Milestone 0 (Project Initialization)** on `2026-12-31`.
 
 - Code must **not** assume CUDA is always available. Device selection should detect `cuda` / `mps` / `cpu` dynamically at runtime.
 - With 4 GB of VRAM on the RTX 3050 Laptop GPU, future training configs should keep batch size, context length, and mixed precision in mind.
+
+---
+
+# Office PC (no GPU)
+
+Recorded on `2027-01-01`. The sections above describe the original laptop.
+
+- **OS:** Linux Mint 22.3
+- **CPU:** Intel Core i5-4690 @ 3.50GHz (4 cores)
+- **RAM:** ~15 GB
+- **GPU:** no CUDA (`torch.cuda.is_available() == False`)
+- **Python:** 3.12.3, **pip:** 26.3.1, **Git:** 2.43.0
+- **PyTorch:** `2.16.0+cpu`
+- **tiktoken:** `0.14.0`, **datasets:** `5.2.0` (imports fine here)
+- **pytest:** `9.2.0`, **ruff:** `0.17.8`, **mypy:** `2.5.0`
+
+Use this machine for writing and testing code. Do real training on a GPU.
+The laptop had PyTorch 2.6.0, so run the tests again after switching machines.

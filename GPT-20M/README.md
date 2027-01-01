@@ -1,114 +1,89 @@
 # GPT-20M
 
-An educational and engineering project to build a GPT-style decoder-only Transformer language model with approximately **20 million trainable parameters** from scratch.
+A GPT-style decoder-only Transformer of about **20 million parameters**, built
+from scratch in PyTorch to learn how each part works. It follows Sebastian
+Raschka's *Build a Large Language Model (From Scratch)*.
 
-> **Project scope:** This directory is strictly for **GPT-20M**. A separate **GPT-124M** directory will live alongside it in the parent repository after GPT-20M is complete; keep the two projects independent.
+A separate GPT-124M project is planned. Keep the two independent.
 
-## Project Structure
+**Current state:** tokenizer, dataset and embeddings are done. Attention is next.
+The model cannot be trained or generate text yet.
+
+## Commands
+
+Run from this folder. Python 3.11 or newer is needed. On Windows, type `python`
+instead of `python3`.
+
+```bash
+python3 run.py setup          # first time on a machine
+python3 run.py test           # all tests
+python3 run.py unit           # unit tests only
+python3 run.py integration    # integration tests only
+python3 run.py demo           # watch a sentence go through the model
+python3 run.py check          # lint, format, types and tests (before a commit)
+python3 run.py format         # tidy the code
+python3 run.py                # list the commands
+```
+
+`setup` creates `.venv` and picks the CPU or GPU build of PyTorch for you. The
+other commands use `.venv` without activating it. The first tokenizer use
+downloads the GPT-2 encoding, so it needs internet once.
+
+## How it works
+
+What happens to a sentence today:
+
+| Step | What happens | Example | Code |
+| --- | --- | --- | --- |
+| 1 | Input text | `"The cat sat on the mat."` | |
+| 2 | Tokenize | `[464, 3797, 3332, 319, 262, 2603, 13]` | `tokenizer/` |
+| 3 | Cut into input and target windows | `The cat sat on` → `cat sat on the` | `data/` |
+| 4 | Stack into a batch | shape `(batch, tokens)` | `data/` |
+| 5 | Look up a vector for each token | `(batch, tokens, dim)` | `embeddings/` |
+| 6 | Add a vector for each position | same shape | `embeddings/` |
+| 7 | Attention | not built yet | |
+
+[The full walkthrough](docs/how-it-works.md) follows real numbers through every
+step.
+
+## Layout
 
 ```text
-GPT-20M/
-├── configs/             # Model and training configuration files (added in later milestones)
-├── data/
-│   ├── raw/             # Downloaded raw datasets (gitignored)
-│   ├── processed/       # Tokenized/processed datasets (gitignored)
-│   └── README.md
-├── checkpoints/         # Saved model checkpoints (gitignored)
-├── logs/                # Training and evaluation logs (gitignored)
-├── src/
-│   └── gpt20m/
-│       └── __init__.py  # Package root; submodules added one milestone at a time
-├── tests/
-│   ├── unit/            # Fast isolated unit tests
-│   ├── integration/     # Cross-component integration tests
-│   └── fixtures/        # Small synthetic test fixtures
-├── scripts/             # CLI utilities and experiment scripts
-├── docs/
-│   └── environment.md   # Recorded hardware and toolchain details
-├── pyproject.toml       # Project metadata, dependencies, pytest & ruff config
-├── requirements.txt     # Flat dependency list mirroring pyproject.toml
-├── .gitignore
-└── README.md
+src/gpt20m/
+├── tokenizer/      text <-> token IDs
+├── data/           (inputs, targets) batches
+├── embeddings/     token + position vectors
+└── validation.py   shared argument checks
+tests/unit/         one file per module
+tests/integration/  modules working together
+run.py              short commands
+scripts/            runnable examples
+docs/               how it works, machine details
+data/ checkpoints/ logs/ configs/   for later milestones (contents not in Git)
 ```
 
-Empty submodule directories under `src/gpt20m/` (`data/`, `tokenizer/`, `embeddings/`, `model/`, `training/`, `generation/`, `evaluation/`) are intentionally deferred until their respective milestones are implemented.
+## Documentation
 
-## Environment Setup
+- [How it works](docs/how-it-works.md): the full walkthrough
+- [Environment](docs/environment.md): the machines used
+- [Handoff](HANDOFF.md): where to pick up
+- [CLAUDE.md](CLAUDE.md): rules for working on the code
 
-See [docs/environment.md](docs/environment.md) for the recorded hardware and software snapshot.
-
-### 1. Activate the virtual environment
-
-**PowerShell (Windows):**
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-**Command Prompt (Windows):**
-
-```cmd
-.\.venv\Scripts\activate.bat
-```
-
-### 2. Install the package and dev tools
-
-```powershell
-python -m pip install --upgrade pip
-pip install -e ".[dev]"
-```
-
-*(Note: For CUDA-enabled PyTorch on Windows, you may choose the matching wheel index from https://pytorch.org/get-started/locally/ before running the editable install. Code must not assume CUDA is available.)*
-
-## Running Tests & Quality Checks
-
-### Run all tests
-
-```powershell
-pytest
-```
-
-### Run unit tests only
-
-```powershell
-pytest -m unit
-```
-
-### Run integration tests only
-
-```powershell
-pytest -m integration
-```
-
-### Linting and formatting checks
-
-```powershell
-ruff check src tests
-ruff format --check src tests
-```
-
-## Development Roadmap
+## Roadmap
 
 | Milestone | Component | Status |
 | --- | --- | --- |
-| 0 | Project initialization | Complete |
-| 1 | Tokenizer (`tiktoken` GPT-2, vocab 50,257) | Complete |
-| 2 | Dataset pipeline | Complete |
-| 3 | Token embeddings | Complete |
-| 4 | Positional embeddings | Complete |
-| 5 | Attention | Pending |
-| 6 | Causal attention | Pending |
-| 7 | Multi-head attention | Pending |
-| 8 | Transformer blocks | Pending |
-| 9 | GPT-20M architecture & parameter count | Pending |
-| 10 | Training pipeline | Pending |
-| 11 | Pretraining | Pending |
-| 12 | Text generation | Pending |
-| 13 | Evaluation & checkpoints | Pending |
-
-## Git Workflow
-
-- One logical component per commit.
-- Use conventional commit messages (e.g., `chore: initialize GPT-20M project structure`, `feat: add GPT-2 tokenizer integration`).
-- All relevant tests and quality checks must pass before committing.
-- Never commit datasets, checkpoints, logs, or virtual environments.
+| 0 | Project setup | Done |
+| 1 | Tokenizer | Done |
+| 2 | Dataset pipeline | Done |
+| 3 | Token embeddings | Done |
+| 4 | Positional embeddings | Done |
+| 5 | Self-attention | Next |
+| 6 | Causal attention | |
+| 7 | Multi-head attention | |
+| 8 | Transformer block (with feed-forward network) | |
+| 9 | Full model and parameter count | |
+| 10 | Training loop | |
+| 11 | Pretraining | |
+| 12 | Text generation | |
+| 13 | Evaluation and checkpoints | |

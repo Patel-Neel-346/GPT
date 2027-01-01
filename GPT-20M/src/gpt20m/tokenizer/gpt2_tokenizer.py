@@ -1,4 +1,9 @@
-"""GPT-2 BPE tokenizer wrapper backed by tiktoken."""
+"""Turning text into token IDs and back.
+
+A model works on numbers, not text. GPT-2's byte-pair encoding (BPE) splits text
+into pieces ("tokens"), often whole words or parts of words, and gives each one a
+fixed ID. The encoding comes from ``tiktoken``; nothing is trained here.
+"""
 
 from collections.abc import Sequence
 
@@ -97,7 +102,14 @@ class GPT2Tokenizer:
 
         Returns:
             Combined list of token IDs.
+
+        Raises:
+            TypeError: If ``documents`` is a single string. A string is also a
+                sequence, so each letter would be treated as its own document.
         """
+        if isinstance(documents, str):
+            raise TypeError("documents must be a sequence of strings, not one str.")
+
         tokens: list[int] = []
         for doc in documents:
             tokens.extend(self.encode(doc, allow_special=allow_special))

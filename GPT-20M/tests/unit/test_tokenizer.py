@@ -85,3 +85,10 @@ def test_invalid_inputs_raise_explicit_errors(tokenizer: GPT2Tokenizer) -> None:
 
     with pytest.raises(ValueError, match="out of range"):
         tokenizer.decode([VOCAB_SIZE])
+
+
+@pytest.mark.unit
+def test_encode_documents_rejects_single_string(tokenizer: GPT2Tokenizer) -> None:
+    # A str is itself a sequence, so it would be tokenized letter by letter.
+    with pytest.raises(TypeError, match="sequence of strings"):
+        tokenizer.encode_documents("hello")

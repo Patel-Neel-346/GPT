@@ -1,14 +1,22 @@
-"""Token and learned absolute positional embeddings using PyTorch nn.Embedding."""
+"""The model's input layer: turning token IDs into vectors.
+
+A token ID is only a label; ``1000`` is not "more" than ``999``. Each ID is
+therefore used to look up a learned vector of ``embedding_dim`` numbers. A second
+learned vector records where the token sits in the sequence, and the two are
+added together.
+
+Shapes, with B = batch size, T = sequence length, D = embedding_dim::
+
+    token IDs            (B, T)
+    token embedding      (B, T, D)
+    positional embedding    (T, D)   same for every sequence in the batch
+    sum                  (B, T, D)
+"""
 
 import torch
 from torch import nn
 
-
-def _validate_positive_int(name: str, value: int) -> None:
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise TypeError(f"{name} must be an int, got {type(value).__name__}.")
-    if value < 1:
-        raise ValueError(f"{name} must be >= 1, got {value}.")
+from gpt20m.validation import require_positive_int
 
 
 class TokenEmbedding(nn.Module):
@@ -16,8 +24,8 @@ class TokenEmbedding(nn.Module):
 
     def __init__(self, vocab_size: int, embedding_dim: int) -> None:
         super().__init__()
-        _validate_positive_int("vocab_size", vocab_size)
-        _validate_positive_int("embedding_dim", embedding_dim)
+        require_positive_int("vocab_size", vocab_size)
+        require_positive_int("embedding_dim", embedding_dim)
         self.vocab_size = vocab_size
         self.embedding_dim = embedding_dim
         self.embedding = nn.Embedding(
@@ -53,7 +61,8 @@ class TokenEmbedding(nn.Module):
         if token_ids.min().item() < 0 or token_ids.max().item() >= self.vocab_size:
             raise ValueError(f"token_ids values must be in [0, {self.vocab_size}).")
 
-        return self.embedding(token_ids)
+        output: torch.Tensor = self.embedding(token_ids)
+        return output
 
 
 class PositionalEmbedding(nn.Module):
@@ -61,8 +70,8 @@ class PositionalEmbedding(nn.Module):
 
     def __init__(self, context_length: int, embedding_dim: int) -> None:
         super().__init__()
-        _validate_positive_int("context_length", context_length)
-        _validate_positive_int("embedding_dim", embedding_dim)
+        require_positive_int("context_length", context_length)
+        require_positive_int("embedding_dim", embedding_dim)
         self.context_length = context_length
         self.embedding_dim = embedding_dim
         self.embedding = nn.Embedding(
@@ -79,7 +88,7 @@ class PositionalEmbedding(nn.Module):
         Returns:
             Float tensor of shape ``(seq_length, embedding_dim)``.
         """
-        _validate_positive_int("seq_length", seq_length)
+        require_positive_int("seq_length", seq_length)
         if seq_length > self.context_length:
             raise ValueError(
                 f"seq_length ({seq_length}) exceeds context_length "
@@ -91,7 +100,8 @@ class PositionalEmbedding(nn.Module):
             device=self.embedding.weight.device,
             dtype=torch.long,
         )
-        return self.embedding(positions)
+        output: torch.Tensor = self.embedding(positions)
+        return output
 
 
 class GPTInputEmbedding(nn.Module):
@@ -137,4 +147,5 @@ class GPTInputEmbedding(nn.Module):
         pos_emb = self.positional_embedding(seq_length)
         # pos_emb has shape (seq_length, embedding_dim) and broadcasts cleanly
         # over both 1D (seq_length, D) and 2D (batch_size, seq_length, D) inputs.
-        return self.dropout(tok_emb + pos_emb)
+        output: torch.Tensor = self.dropout(tok_emb + pos_emb)
+        return output
