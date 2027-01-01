@@ -32,6 +32,14 @@ COMMANDS: dict[str, tuple[str, list[list[str]]]] = {
         "Show one sentence going through the model",
         [["scripts/demo_pipeline.py"]],
     ),
+    "smoke": (
+        "Train a tiny model end to end (about a minute)",
+        [["scripts/smoke_run.py"]],
+    ),
+    "prepare": ("Make token files (add --help)", [["scripts/prepare_data.py"]]),
+    "train": ("Train a model (add --help)", [["scripts/train.py"]]),
+    "generate": ("Write text (add --help)", [["scripts/generate.py"]]),
+    "evaluate": ("Score a checkpoint (add --help)", [["scripts/evaluate.py"]]),
     "format": (
         "Tidy the code automatically",
         [["-m", "ruff", "check", "--fix", *CODE], ["-m", "ruff", "format", *CODE]],
