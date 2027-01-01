@@ -11,3 +11,9 @@ def require_positive_int(name: str, value: int) -> None:
         raise TypeError(f"{name} must be an int, got {type(value).__name__}.")
     if value < 1:
         raise ValueError(f"{name} must be >= 1, got {value}.")
+
+
+def require_probability(name: str, value: float) -> None:
+    """Raise unless ``value`` is at least 0 and below 1."""
+    if not 0.0 <= value < 1.0:
+        raise ValueError(f"{name} must be in [0.0, 1.0), got {value}.")

@@ -21,8 +21,8 @@ A = attention_dim::
     weights    (B, T, T)   row i says how much token i takes from each token
     output     (B, T, A)
 
-There is no causal mask yet, so a token can also see the tokens after it. A GPT
-must not do that; causal attention is the next milestone.
+This basic version has no causal mask, so a token can also see the tokens after
+it. A GPT must not do that; see ``causal_attention.py``.
 """
 
 import math
@@ -79,7 +79,12 @@ class SelfAttention(nn.Module):
         # Transpose only the last two dimensions, keeping the batch in place.
         scores = queries @ keys.transpose(-2, -1)
         # Large scores would push softmax towards one-hot and stall learning.
-        return torch.softmax(scores / math.sqrt(self.attention_dim), dim=-1)
+        scores = self._mask_scores(scores / math.sqrt(self.attention_dim))
+        return torch.softmax(scores, dim=-1)
+
+    def _mask_scores(self, scores: torch.Tensor) -> torch.Tensor:
+        """Hook for subclasses to hide positions. Basic attention hides none."""
+        return scores
 
     def _check_input(self, x: torch.Tensor) -> None:
         if not isinstance(x, torch.Tensor):
