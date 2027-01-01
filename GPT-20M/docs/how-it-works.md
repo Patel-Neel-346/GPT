@@ -14,7 +14,7 @@ generate text it predicts a token, appends it, and repeats.
 ## The pipeline, step by step
 
 ```text
-text -> token IDs -> windows -> batch -> token vectors + position vectors -> self-attention -> [not built yet]
+text -> token IDs -> windows -> batch -> token vectors + position vectors -> Transformer blocks -> next-token scores
 ```
 
 The numbers below are real output for one sentence. To keep the tables small,
@@ -168,15 +168,46 @@ weights                  output
 after it. A model that predicts the next token must not, so this layer is not
 ready for training. Dropout and multiple heads also come later.
 
-## What comes next
+### Step 9. Causal mask: no looking ahead
 
-**Causal** attention limits that to earlier tokens, so the model cannot peek at
-the answer it is meant to predict. The full list is in the
-[roadmap](../README.md#roadmap).
+The model uses [`multi_head.py`](../src/gpt20m/attention/multi_head.py), where
+later positions are blocked before softmax, so each weight for a future token is
+0. It runs 8 such heads side by side and joins their results.
+
+### Step 10. Transformer block
+
+Code: [`model/block.py`](../src/gpt20m/model/block.py)
+
+```text
+x = x + attention(norm(x))       tokens share information
+x = x + feed_forward(norm(x))    each token processes it
+```
+
+`norm` keeps values in a steady range. `x +` is a shortcut that lets deep stacks
+train. The model repeats the block 9 times.
+
+### Step 11. Scores for the next token
+
+A final norm and a linear layer give 50,257 scores at every position. The layer
+reuses the token embedding table.
+
+### Step 12. Training
+
+The loss is `-log(probability of the right next token)`. An untrained model
+scores about `ln(50257) = 10.8`. Backpropagation finds how each weight affects
+the loss, and AdamW moves the weights to lower it, many thousands of times.
+
+### Step 13. Generating
+
+Take the scores at the last position, pick a token (greedy, or sampled with
+temperature, top-k or top-p), append it and run the model again.
 
 ## Where the parameters go
 
-The token table has `50,257 x D` values: 12.9 million at `D = 256` and 19.3
-million at `D = 384`. With a budget of about 20 million, `D` must stay small, and
-the output layer will likely need to share this table. The final size is decided
-in milestone 9.
+| Part | Parameters |
+| --- | --- |
+| Token table (also the output layer) | 12,865,792 |
+| Position table | 131,072 |
+| 9 blocks of 787,456 | 7,087,104 |
+| Final norm | 512 |
+| **Total** | **20,084,480** |

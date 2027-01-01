@@ -8,7 +8,7 @@ Each model lives in its own self-contained folder with its own virtual environme
 
 | Project | Folder | Status | Description |
 | --- | --- | --- | --- |
-| **GPT-20M** | [`GPT-20M/`](GPT-20M/) | In progress (Milestones 0–5 done, causal attention next) | ~20M parameter GPT-style decoder-only Transformer built from scratch using Python, PyTorch, and `tiktoken`. |
+| **GPT-20M** | [`GPT-20M/`](GPT-20M/) | In progress (Code complete on `feat/final-model`, not yet trained) | ~20M parameter GPT-style decoder-only Transformer built from scratch using Python, PyTorch, and `tiktoken`. |
 | **GPT-124M** | `GPT-124M/` | Planned | Separate ~124M parameter project to be started independently after GPT-20M is complete. |
 
 ---

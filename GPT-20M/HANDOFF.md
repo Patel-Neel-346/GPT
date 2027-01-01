@@ -4,6 +4,14 @@ This document summarizes the exact state of **GPT-20M** as of `2027-01-01` so de
 
 ---
 
+## Branch `feat/final-model`
+
+This branch has a full reference implementation of milestones 0 to 13 as code.
+No full training has been run. [docs/roadmap.md](docs/roadmap.md) is the current
+status; the sections below describe the project up to milestone 5.
+
+---
+
 ## 1. Repository & Project Scope
 
 - **GitHub repo:** `https://github.com/Patel-Neel-346/GPT.git`

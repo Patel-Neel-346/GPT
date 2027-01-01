@@ -6,9 +6,9 @@ Raschka's *Build a Large Language Model (From Scratch)*.
 
 A separate GPT-124M project is planned. Keep the two independent.
 
-**Current state:** tokenizer, dataset, embeddings and basic self-attention are done. Causal
-attention is next.
-The model cannot be trained or generate text yet.
+**Current state:** the model, training, generation and evaluation are written
+and tested (20,084,480 parameters). It has **not been trained** yet, which needs
+a GPU. See [the roadmap](docs/roadmap.md).
 
 ## Commands
 
@@ -23,6 +23,7 @@ python3 run.py integration    # integration tests only
 python3 run.py demo           # watch a sentence go through the model
 python3 run.py check          # lint, format, types and tests (before a commit)
 python3 run.py format         # tidy the code
+python3 run.py smoke          # train a tiny model end to end (about a minute)
 python3 run.py                # list the commands
 ```
 
@@ -30,61 +31,63 @@ python3 run.py                # list the commands
 other commands use `.venv` without activating it. The first tokenizer use
 downloads the GPT-2 encoding, so it needs internet once.
 
+## Training a real model
+
+On a machine with a GPU. The first command downloads TinyStories, so check its
+size and licence first.
+
+```bash
+python3 run.py prepare --hf roneneldan/TinyStories --out data/processed/tinystories
+python3 run.py train --config configs/gpt20m.json --data data/processed/tinystories --out checkpoints/run1
+python3 run.py evaluate --checkpoint checkpoints/run1/best.pt --data data/processed/tinystories/val.bin
+python3 run.py generate --checkpoint checkpoints/run1/best.pt "Once upon a time"
+```
+
+Add `--resume` to the train command to continue a stopped run.
+
+No GPU? Open [notebooks/train_colab.ipynb](notebooks/train_colab.ipynb) in Google
+Colab.
+
 ## How it works
 
-What happens to a sentence today:
-
-| Step | What happens | Example | Code |
+| Step | What happens | Shape | Code |
 | --- | --- | --- | --- |
-| 1 | Input text | `"The cat sat on the mat."` | |
-| 2 | Tokenize | `[464, 3797, 3332, 319, 262, 2603, 13]` | `tokenizer/` |
-| 3 | Cut into input and target windows | `The cat sat on` → `cat sat on the` | `data/` |
-| 4 | Stack into a batch | shape `(batch, tokens)` | `data/` |
-| 5 | Look up a vector for each token | `(batch, tokens, dim)` | `embeddings/` |
-| 6 | Add a vector for each position | same shape | `embeddings/` |
-| 7 | Self-attention (no causal mask yet) | `(batch, tokens, attention_dim)` | `attention/` |
+| 1 | Text to token IDs | `(tokens)` | `tokenizer/` |
+| 2 | Input and target batches | `(batch, tokens)` | `data/` |
+| 3 | Token and position vectors | `(batch, tokens, 256)` | `embeddings/` |
+| 4 | 9 blocks: attention, then feed-forward | `(batch, tokens, 256)` | `model/`, `attention/` |
+| 5 | Score every possible next token | `(batch, tokens, 50257)` | `model/` |
+| 6 | Measure the error and update weights | one number | `training/` |
+| 7 | Pick a token, add it, repeat | | `generation/` |
 
-[The full walkthrough](docs/how-it-works.md) follows real numbers through every
-step.
+[The walkthrough](docs/how-it-works.md) follows real numbers through the steps.
 
 ## Layout
 
 ```text
 src/gpt20m/
 ├── tokenizer/      text <-> token IDs
-├── data/           (inputs, targets) batches
+├── data/           preparing files, (inputs, targets) batches
 ├── embeddings/     token + position vectors
-├── attention/      tokens gather information from each other
+├── attention/      basic, causal and multi-head
+├── model/          layers, Transformer block, GPT
+├── training/       loss, optimizer, loop, checkpoints
+├── generation/     writing text
+├── evaluation/     loss, perplexity, accuracy
 └── validation.py   shared argument checks
-tests/unit/         one file per module
-tests/integration/  modules working together
-run.py              short commands
-scripts/            runnable examples
-docs/               how it works, machine details
-data/ checkpoints/ logs/ configs/   for later milestones (contents not in Git)
+configs/            model and training settings
+scripts/            command-line programs (used by run.py)
+tests/              unit/ and integration/
+data/ checkpoints/ logs/   local only (contents not in Git)
 ```
 
 ## Documentation
 
+- [Specification](docs/specification.md): model and training settings
 - [How it works](docs/how-it-works.md): the full walkthrough
 - [Environment](docs/environment.md): the machines used
 - [Handoff](HANDOFF.md): where to pick up
 
 ## Roadmap
 
-| Milestone | Component | Status |
-| --- | --- | --- |
-| 0 | Project setup | Done |
-| 1 | Tokenizer | Done |
-| 2 | Dataset pipeline | Done |
-| 3 | Token embeddings | Done |
-| 4 | Positional embeddings | Done |
-| 5 | Self-attention | Done |
-| 6 | Causal attention | Next |
-| 7 | Multi-head attention | |
-| 8 | Transformer block (with feed-forward network) | |
-| 9 | Full model and parameter count | |
-| 10 | Training loop | |
-| 11 | Pretraining | |
-| 12 | Text generation | |
-| 13 | Evaluation and checkpoints | |
+[docs/roadmap.md](docs/roadmap.md) lists every milestone and its status.
